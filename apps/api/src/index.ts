@@ -1,0 +1,78 @@
+import 'dotenv/config';
+import express, { Request, Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { env } from './config/env';
+import { healthRouter } from './routes/health';
+import { authRouter } from './routes/auth';
+import { organizationsRouter } from './routes/organizations';
+import { errorHandler } from './middleware/error.middleware';
+import { webhooksRouter } from './routes/webhooks';
+import { billingRouter } from './routes/billing';
+import { sitesRouter } from './routes/sites';
+import { incidentsRouter } from './routes/incidents';
+import { alertConfigsRouter } from './routes/alert-configs';
+import { scriptRouter } from './routes/script';
+import { collectRouter } from './routes/collect';
+import { seoRouter } from './routes/seo';
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: env.FRONTEND_URL }));
+
+// Webhooks need raw body
+app.use('/api/webhooks', webhooksRouter);
+
+app.use(express.json());
+
+// Routes
+app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/organizations', organizationsRouter);
+app.use('/api/billing', billingRouter);
+app.use('/api/sites', sitesRouter);
+app.use('/api/incidents', incidentsRouter);
+app.use('/api/alert-configs', alertConfigsRouter);
+app.use('/api/seo', seoRouter);
+app.use('/', scriptRouter);
+app.use('/collect', collectRouter);
+
+// 404 handler
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: {
+      code: 'NOT_FOUND',
+      message: 'The requested resource was not found'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Global error handler
+app.use(errorHandler);
+
+const port = env.PORT;
+
+import { monitorService } from './services/monitor.service';
+import './workers/uptime.worker';
+import './workers/analytics.worker';
+import './workers/serp.worker';
+
+const server = app.listen(port, () => {
+  console.log(`API server listening on port ${port}`);
+  
+  // Initialize the monitor orchestrator (schedule jobs, listen to pub/sub)
+  monitorService.initializeWorker().catch(err => {
+    console.error('Failed to initialize monitor service:', err);
+  });
+});
+
+process.on('SIGTERM', () => {
+  console.log('SIGTERM received, shutting down gracefully');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+});
