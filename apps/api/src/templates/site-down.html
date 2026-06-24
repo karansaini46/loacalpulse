@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f9fafb; margin: 0; padding: 0; }
+  .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+  .header { background-color: #1e1b4b; padding: 24px; text-align: center; color: white; }
+  .content { padding: 32px; }
+  .badge { display: inline-block; background-color: #fee2e2; color: #dc2626; padding: 4px 12px; border-radius: 9999px; font-weight: 600; font-size: 14px; margin-bottom: 16px; }
+  .title { margin: 0 0 16px 0; font-size: 24px; color: #111827; }
+  .details { background-color: #f3f4f6; border-radius: 6px; padding: 16px; margin-bottom: 24px; }
+  .detail-row { display: flex; margin-bottom: 8px; }
+  .detail-row:last-child { margin-bottom: 0; }
+  .detail-label { font-weight: 600; color: #4b5563; width: 120px; }
+  .detail-value { color: #111827; flex: 1; }
+  .btn { display: inline-block; background-color: #4f46e5; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; text-align: center; }
+  .footer { text-align: center; padding: 24px; color: #6b7280; font-size: 14px; border-top: 1px solid #e5e7eb; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2 style="margin: 0; font-size: 20px;">LocalPulse Monitor</h2>
+    </div>
+    <div class="content">
+      <div class="badge">🔴 Site Down</div>
+      <h1 class="title">Incident: {{site_name}} is unreachable</h1>
+      <p style="color: #4b5563; margin-bottom: 24px; line-height: 1.5;">Our automated monitoring has detected that your site is currently not responding to health checks. We will notify you when it recovers.</p>
+      
+      <div class="details">
+        <div class="detail-row">
+          <div class="detail-label">Site Name</div>
+          <div class="detail-value">{{site_name}}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">URL</div>
+          <div class="detail-value"><a href="{{site_url}}">{{site_url}}</a></div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Time</div>
+          <div class="detail-value">{{started_at}}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Status Code</div>
+          <div class="detail-value">{{status_code}}</div>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 32px;">
+        <a href="https://app.localpulse.io" class="btn">View Dashboard</a>
+      </div>
+    </div>
+    <div class="footer">
+      This is an automated alert from LocalPulse.<br>
+      You received this because you are subscribed to alerts for this organization.
+    </div>
+  </div>
+</body>
+</html>
