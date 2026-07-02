@@ -172,7 +172,7 @@ export default function SeoDashboard() {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onKeywordAdded={(newKw) => {
-          setKeywords(prev => [newKw as KeywordWithRank, ...prev])
+          setKeywords(prev => [newKw as unknown as KeywordWithRank, ...prev])
         }}
       />
 
