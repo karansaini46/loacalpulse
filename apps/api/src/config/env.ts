@@ -24,6 +24,10 @@ const envSchema = z.object({
   GOOGLE_PLACES_API_KEY: z.string().min(1),
   YELP_API_KEY: z.string().min(1),
   ANTHROPIC_API_KEY: z.string().min(1),
+  LOCALPULSE_CANCEL_SECRET: z.string().min(1).default('development-cancel-secret-key-123'),
+  TWILIO_ACCOUNT_SID: z.string().optional().default(''),
+  TWILIO_AUTH_TOKEN: z.string().optional().default(''),
+  TWILIO_FROM_NUMBER: z.string().optional().default(''),
 });
 
 function validateEnv() {

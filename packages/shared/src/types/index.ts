@@ -92,6 +92,17 @@ export interface AlertConfig {
   threshold: number;
 }
 
+export interface ReminderSettings {
+  organizationId: string;
+  timing24h: boolean;
+  timing2h: boolean;
+  timingCustomHours: number | null;
+  smsEnabled: boolean;
+  emailEnabled: boolean;
+  smsTemplate: string;
+  emailTemplate: string;
+}
+
 export interface UptimeCheck {
   id: string;
   siteId: string;

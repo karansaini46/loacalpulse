@@ -17,7 +17,10 @@ import { collectRouter } from './routes/collect';
 import { seoRouter } from './routes/seo';
 import { reviewsRouter } from './routes/reviews';
 import { reviewResponsesRouter } from './routes/review-responses';
-
+import { appointmentsRouter } from './routes/appointments';
+import { reminderSettingsRouter } from './routes/reminder-settings';
+import bookingRouter from './routes/booking';
+import analyticsAppointmentsRouter from './routes/analytics-appointments';
 const app = express();
 
 app.use(helmet());
@@ -39,6 +42,10 @@ app.use('/api/alert-configs', alertConfigsRouter);
 app.use('/api/seo', seoRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/reviews', reviewResponsesRouter);
+app.use('/api/appointments/reminder-settings', reminderSettingsRouter);
+app.use('/api/appointments', analyticsAppointmentsRouter);
+app.use('/api/appointments', appointmentsRouter);
+app.use('/api/book', bookingRouter);
 app.use('/', scriptRouter);
 app.use('/collect', collectRouter);
 
@@ -64,6 +71,7 @@ import './workers/uptime.worker';
 import './workers/analytics.worker';
 import './workers/serp.worker';
 import { initializeReviewWorker } from './workers/review.worker';
+import { initializeReminderWorker } from './workers/reminder.worker';
 
 const server = app.listen(port, () => {
   console.log(`API server listening on port ${port}`);
@@ -75,6 +83,10 @@ const server = app.listen(port, () => {
 
   initializeReviewWorker().catch(err => {
     console.error('Failed to initialize review worker:', err);
+  });
+  
+  initializeReminderWorker().catch(err => {
+    console.error('Failed to initialize reminder worker:', err);
   });
 });
 

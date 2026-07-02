@@ -4,6 +4,7 @@ import { redisClient } from './redis';
 const UPTIME_QUEUE_NAME = 'uptime-checks';
 const ANALYTICS_QUEUE_NAME = 'analytics-events';
 const SERP_QUEUE_NAME = 'serp-checks';
+const REMINDERS_QUEUE_NAME = 'appointment-reminders';
 
 /**
  * Shared BullMQ queue instance for uptime checks using the centralized redisClient.
@@ -33,6 +34,18 @@ export const analyticsQueue = new Queue(ANALYTICS_QUEUE_NAME, {
  * Shared BullMQ queue instance for SERP ranking checks.
  */
 export const serpQueue = new Queue(SERP_QUEUE_NAME, {
+  // @ts-expect-error - ioredis type mismatch between bullmq and ioredis packages
+  connection: redisClient,
+  defaultJobOptions: {
+    removeOnComplete: { age: 86400 },
+    removeOnFail: { age: 259200 },
+  },
+});
+
+/**
+ * Shared BullMQ queue instance for appointment reminders.
+ */
+export const remindersQueue = new Queue(REMINDERS_QUEUE_NAME, {
   // @ts-expect-error - ioredis type mismatch between bullmq and ioredis packages
   connection: redisClient,
   defaultJobOptions: {
