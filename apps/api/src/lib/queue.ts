@@ -116,3 +116,33 @@ export function getSerpWorker(processor: Processor, concurrency: number = 5): Wo
     concurrency,
   });
 }
+
+const REVIEW_QUEUE_NAME = 'review-sync-queue';
+
+export const reviewQueue = new Queue(REVIEW_QUEUE_NAME, {
+  // @ts-expect-error - ioredis type mismatch between bullmq and ioredis packages
+  connection: redisClient,
+  defaultJobOptions: {
+    removeOnComplete: { age: 86400 },
+    removeOnFail: { age: 259200 },
+  },
+});
+
+export async function addRepeatableReviewCheck(businessId: string, intervalMs: number): Promise<void> {
+  await reviewQueue.add('sync-reviews', { businessId }, {
+    repeat: {
+      every: intervalMs,
+    },
+    jobId: `review-sync:${businessId}`,
+  });
+}
+
+export async function removeRepeatableReviewCheck(businessId: string): Promise<void> {
+  const repeatableJobs = await reviewQueue.getRepeatableJobs();
+  for (const job of repeatableJobs) {
+    if (job.id === `review-sync:${businessId}`) {
+      await reviewQueue.removeRepeatableByKey(job.key);
+    }
+  }
+}
+
