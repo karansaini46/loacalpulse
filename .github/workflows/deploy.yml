@@ -1,0 +1,99 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy-api:
+    name: Deploy API to Render
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render Deploy Hook
+        run: |
+          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
+            echo "Error: RENDER_DEPLOY_HOOK_URL secret is not set."
+            exit 1
+          fi
+          echo "Triggering Render deployment..."
+          curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+          echo -e "\nDeploy triggered."
+
+      - name: Wait for API Health Check
+        run: |
+          if [ -z "${{ secrets.RENDER_API_URL }}" ]; then
+            echo "Error: RENDER_API_URL secret is not set."
+            exit 1
+          fi
+          
+          HEALTH_URL="${{ secrets.RENDER_API_URL }}/health"
+          TIMEOUT=300
+          INTERVAL=10
+          ELAPSED=0
+          
+          echo "Polling $HEALTH_URL for 200 OK (Timeout: ${TIMEOUT}s)..."
+          
+          while [ $ELAPSED -lt $TIMEOUT ]; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$HEALTH_URL" || echo "000")
+            
+            if [ "$STATUS" = "200" ]; then
+              echo "API is healthy!"
+              exit 0
+            fi
+            
+            echo "Status is $STATUS. Waiting ${INTERVAL}s..."
+            sleep $INTERVAL
+            ELAPSED=$((ELAPSED + INTERVAL))
+          done
+          
+          echo "Health check timed out after ${TIMEOUT}s."
+          exit 1
+
+  deploy-web:
+    name: Verify Web Vercel Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Poll Vercel Deployment Status
+        run: |
+          # Vercel deploys automatically on push.
+          # We verify the deployment using the Vercel API.
+          
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ] || [ -z "${{ secrets.VERCEL_PROJECT_ID }}" ]; then
+            echo "Error: VERCEL_TOKEN or VERCEL_PROJECT_ID secret is not set."
+            echo "Please set these in GitHub Secrets to poll Vercel."
+            exit 1
+          fi
+          
+          TIMEOUT=300
+          INTERVAL=10
+          ELAPSED=0
+          
+          # We need to get the latest deployment for this branch/commit.
+          # For simplicity, we get the latest deployment for the project on main.
+          
+          echo "Waiting for Vercel deployment to complete (Timeout: ${TIMEOUT}s)..."
+          
+          while [ $ELAPSED -lt $TIMEOUT ]; do
+            # Fetch the latest deployment status
+            RESPONSE=$(curl -s -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" \
+              "https://api.vercel.com/v6/deployments?projectId=${{ secrets.VERCEL_PROJECT_ID }}&target=production&limit=1")
+            
+            STATE=$(echo "$RESPONSE" | jq -r '.deployments[0].state')
+            URL=$(echo "$RESPONSE" | jq -r '.deployments[0].url')
+            
+            if [ "$STATE" = "READY" ]; then
+              echo "Vercel deployment is READY! URL: https://$URL"
+              exit 0
+            elif [ "$STATE" = "ERROR" ] || [ "$STATE" = "CANCELED" ]; then
+              echo "Vercel deployment failed with state: $STATE."
+              exit 1
+            fi
+            
+            echo "Deployment state is $STATE. Waiting ${INTERVAL}s..."
+            sleep $INTERVAL
+            ELAPSED=$((ELAPSED + INTERVAL))
+          done
+          
+          echo "Vercel deployment check timed out after ${TIMEOUT}s."
+          exit 1
