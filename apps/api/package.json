@@ -10,6 +10,7 @@
     "lint": "eslint \"src/**/*.ts\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.109.1",
     "@localpulse/shared": "workspace:*",
     "@supabase/supabase-js": "^2.42.0",
     "bullmq": "^5.7.8",

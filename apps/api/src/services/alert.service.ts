@@ -65,6 +65,99 @@ export const alertService = {
     await this.processAlerts(site, incident, 'recovered');
   },
 
+  async sendReviewAlert(business: any, review: any): Promise<void> {
+    try {
+      if (review.rating > 2) return;
+
+      const dedupKey = `alert:review:${review.id || review.external_id}`;
+      const alreadyAlerted = await redisClient.get(dedupKey);
+      if (alreadyAlerted) {
+        console.log(`Alert for review ${review.id || review.external_id} debounced.`);
+        return;
+      }
+      await redisClient.set(dedupKey, '1', 'EX', 30 * 24 * 3600); // 30 days
+
+      const { data: configs, error } = await supabaseAdmin
+        .from('alert_configs')
+        .select('*')
+        .eq('organization_id', business.organization_id)
+        .eq('is_active', true);
+
+      if (error || !configs) {
+        console.error(`Failed to fetch alert configs for org ${business.organization_id}`);
+        return;
+      }
+
+      const tasks = configs.map((config: any) => {
+        const textSnippet = (review.review_text || review.text || '').substring(0, 100) + '...';
+        const reviewerName = review.reviewer_name || review.reviewerName;
+
+        if (config.channel === 'email') {
+          return resend.emails.send({
+            from: `LocalPulse <${env.RESEND_FROM_EMAIL}>`,
+            to: config.destination,
+            subject: `[ALERT] Bad Review for ${business.name}`,
+            html: `<p>${reviewerName} left a ${review.rating}-star review on ${review.platform}:</p>
+                   <p><em>'${textSnippet}'</em></p>
+                   <p><a href="${env.FRONTEND_URL}/dashboard/reviews">View & Respond in LocalPulse</a></p>`
+          });
+        }
+        
+        if (config.channel === 'slack') {
+          const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+          const payload = {
+            blocks: [
+              {
+                type: 'section',
+                text: {
+                  type: 'mrkdwn',
+                  text: `:warning: *New Bad Review for ${business.name}*`
+                }
+              },
+              {
+                type: 'section',
+                fields: [
+                  { type: 'mrkdwn', text: `*Platform:*\n${review.platform}` },
+                  { type: 'mrkdwn', text: `*Rating:*\n${stars}` },
+                  { type: 'mrkdwn', text: `*Reviewer:*\n${reviewerName}` }
+                ]
+              },
+              {
+                type: 'section',
+                text: { type: 'mrkdwn', text: `> ${textSnippet}` }
+              },
+              {
+                type: 'actions',
+                elements: [
+                  {
+                    type: 'button',
+                    text: { type: 'plain_text', text: 'View & Respond in LocalPulse' },
+                    url: `${env.FRONTEND_URL}/dashboard/reviews`,
+                    style: 'primary'
+                  }
+                ]
+              }
+            ]
+          };
+          
+          return globalThis.fetch(config.destination, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).then(res => {
+            if (!res.ok) throw new Error(`Slack API error: ${res.statusText}`);
+          });
+        }
+
+        return Promise.resolve();
+      });
+
+      await Promise.allSettled(tasks);
+    } catch (err) {
+      console.error(`Error sending review alert for business ${business.id}:`, err);
+    }
+  },
+
   async processAlerts(site: Site, incident: Incident, type: 'down' | 'recovered'): Promise<void> {
     try {
       // Load active configs

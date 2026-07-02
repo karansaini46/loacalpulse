@@ -21,6 +21,9 @@ const envSchema = z.object({
   LOCALPULSE_HMAC_SECRET: z.string().min(1),
   JWT_SECRET: z.string().min(1),
   SERPAPI_KEY: z.string().min(1),
+  GOOGLE_PLACES_API_KEY: z.string().min(1),
+  YELP_API_KEY: z.string().min(1),
+  ANTHROPIC_API_KEY: z.string().min(1),
 });
 
 function validateEnv() {
