@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Auth routes
-  if ((pathname.startsWith('/login') || pathname.startsWith('/signup')) && user) {
+  if ((pathname.startsWith('/login') || pathname.startsWith('/register')) && user) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)
