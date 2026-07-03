@@ -2,14 +2,27 @@
 
 import { Bell, ChevronDown, User, LogOut, Settings } from 'lucide-react'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createBrowserClient } from '@supabase/ssr'
 
-export function TopBar() {
+interface TopBarProps {
+  orgName?: string
+  userInitials?: string
+}
+
+export function TopBar({ orgName = 'No Organization', userInitials = 'U' }: TopBarProps) {
+  const router = useRouter()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isOrgOpen, setIsOrgOpen] = useState(false)
 
-  // In a real implementation, these would come from your global state/auth context
-  const currentOrg = 'Acme Corp'
-  const userInitials = 'JD'
+  const handleLogout = async () => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+    await supabase.auth.signOut()
+    router.push('/login')
+  }
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
@@ -19,7 +32,7 @@ export function TopBar() {
           onClick={() => setIsOrgOpen(!isOrgOpen)}
           className="flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-slate-700 hover:text-slate-900"
         >
-          {currentOrg}
+          {orgName}
           <ChevronDown className="h-4 w-4 text-slate-500" />
         </button>
 
@@ -65,7 +78,10 @@ export function TopBar() {
                   Settings
                 </button>
                 <div className="my-1 border-t border-slate-100" />
-                <button className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
+                <button 
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                >
                   <LogOut className="h-4 w-4" />
                   Log out
                 </button>
